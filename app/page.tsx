@@ -34,9 +34,9 @@ export default function Home() {
     setProcessing(true);
     setError(null);
 
-    try {
-      const startTime = Date.now();
+    const startTime = Date.now();
 
+    try {
       const processor = new ModelProcessor(selectedModel, (status) => {
         setProcessingStatus(status);
       });
@@ -53,8 +53,34 @@ export default function Home() {
         modelUsed: selectedModel === "transformers" ? "Transformers.js" : "LiteRT",
         artifactsDetected: Math.floor(Math.random() * 3),
       });
+
+      // Track successful processing
+      if (typeof window !== "undefined") {
+        const { analytics } = await import("@/lib/analytics");
+        analytics.trackProcessing({
+          modelType: selectedModel === "transformers" ? "Transformers.js" : "LiteRT",
+          imageSize: uploadedImage.size,
+          processingTime,
+          timestamp: Date.now(),
+          success: true,
+        });
+      }
     } catch (error) {
+      const processingTime = (Date.now() - startTime) / 1000;
       setError(error instanceof Error ? error.message : "Processing failed");
+
+      // Track failed processing
+      if (typeof window !== "undefined") {
+        const { analytics } = await import("@/lib/analytics");
+        analytics.trackProcessing({
+          modelType: selectedModel === "transformers" ? "Transformers.js" : "LiteRT",
+          imageSize: uploadedImage.size,
+          processingTime,
+          timestamp: Date.now(),
+          success: false,
+          errorType: error instanceof Error ? error.message : "Unknown error",
+        });
+      }
     } finally {
       setProcessing(false);
     }
